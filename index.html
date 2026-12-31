@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#7c3aed">
+<title>Mon Fitness</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--bg:#0b0b12;--panel:#171722;--muted:#aaa7b8;--purple:#9b5cff;--line:#2b2938}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f7f5ff;font:16px system-ui,-apple-system,sans-serif}
+header{padding:22px 18px 14px;background:linear-gradient(135deg,#24113e,#10101a)}
+h1{margin:0;font-size:27px}header p{margin:5px 0 0;color:#d3c5ed}
+nav{display:flex;gap:8px;overflow:auto;padding:12px;background:#101019;position:sticky;top:0;z-index:2}
+nav button,.btn{border:0;border-radius:12px;padding:11px 14px;background:#292438;color:white;font-weight:650}
+nav button.active,.btn.primary{background:var(--purple);color:white}
+main{max-width:760px;margin:auto;padding:14px}
+section{display:none}section.active{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:16px;margin:0 0 13px}
+h2{font-size:20px;margin:0 0 12px}h3{font-size:16px;margin:0 0 6px}
+.muted{color:var(--muted);font-size:14px}.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+input,select,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#10101a;color:white;margin:6px 0 10px;font:inherit}
+label{font-size:14px;color:#d5d0e2}button{cursor:pointer}.exercise{padding:12px 0;border-bottom:1px solid var(--line)}.exercise:last-child{border:0}
+.check{width:21px;height:21px;accent-color:var(--purple)}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.stat{background:#211b30;border-radius:13px;padding:13px}.stat strong{display:block;font-size:23px;color:#c5a2ff}
+.smallbtn{padding:8px 10px;border-radius:9px;background:#302541;color:white;border:1px solid #4c3b67}
+ul{padding-left:20px}.progress{height:9px;background:#302b3c;border-radius:9px;overflow:hidden}.progress span{display:block;height:100%;background:var(--purple)}
+footer{text-align:center;color:#777386;padding:20px;font-size:12px}
+</style>
+</head>
+<body>
+<header><h1>💜 Mon Fitness</h1><p>Ton entraînement, tes progrès, à ton rythme.</p></header>
+<nav>
+<button class="active" data-tab="home">Accueil</button><button data-tab="workout">Entraînement</button><button data-tab="cardio">Marche & jogging</button><button data-tab="progress">Progrès</button>
+</nav>
+<main>
+<section id="home" class="active">
+<div class="card"><h2>Salut ! Prêt à bouger ?</h2><p class="muted">Un peu chaque jour, c'est déjà une victoire. Choisis une activité et note tes progrès.</p>
+<div class="grid"><div class="stat"><strong id="sessions">0</strong><span class="muted">séances notées</span></div><div class="stat"><strong id="km">0 km</strong><span class="muted">distance totale</span></div></div></div>
+<div class="card"><h2>Objectif de la semaine</h2><p class="muted">Vise 3 séances d'activité cette semaine.</p><div class="progress"><span id="weeklyBar" style="width:0%"></span></div><p id="weeklyText" class="muted">0 sur 3 séances</p></div>
+<div class="card"><h2>Conseil du jour</h2><p>Commence doucement, garde une bonne technique et prends du repos si tu en as besoin. Bois de l'eau et adapte chaque exercice à ton niveau.</p></div>
+</section>
+<section id="workout">
+<div class="card"><h2>Programme maison et poids</h2><p class="muted">Coche les exercices terminés. Ajuste les répétitions selon ton niveau.</p>
+<div id="exerciseList"></div><button class="btn primary" onclick="finishWorkout()">Terminer la séance</button>
+</div>
+<div class="card"><h2>Ajouter une note</h2><textarea id="workoutNote" rows="2" placeholder="Ex. : poids utilisés, sensations..."></textarea></div>
+</section>
+<section id="cardio">
+<div class="card"><h2>Marche ou jogging</h2>
+<label>Activité</label><select id="activity"><option>Marche</option><option>Jogging</option><option>Course</option><option>Vélo</option></select>
+<label>Distance (km)</label><input id="distance" type="number" min="0" step="0.1" placeholder="Ex. 3.5">
+<label>Durée (minutes)</label><input id="duration" type="number" min="0" placeholder="Ex. 30">
+<label>Notes</label><textarea id="cardioNote" rows="2" placeholder="Comment ça s'est passé ?"></textarea>
+<button class="btn primary" onclick="saveCardio()">Enregistrer l'activité</button>
+</div></section>
+<section id="progress">
+<div class="card"><h2>Ton historique</h2><div id="history" class="muted">Aucune activité enregistrée pour le moment.</div></div>
+<div class="card"><h2>Poids (facultatif)</h2><label>Poids actuel (lb)</label><input id="weight" type="number" step="0.1" placeholder="Ex. 210"><button class="btn primary" onclick="saveWeight()">Enregistrer le poids</button><p id="weightResult" class="muted"></p></div>
+<div class="card"><button class="smallbtn" onclick="exportData()">Exporter mes données</button> <button class="smallbtn" onclick="clearData()">Effacer mes données</button><p class="muted">Les données restent enregistrées dans le navigateur de cet appareil. Exporte-les pour en garder une copie.</p></div>
+</section>
+</main><footer>Mon Fitness · Application personnelle</footer>
+<script>
+const exercises=[
+["Squats","3 séries × 10 répétitions"],["Pompes (sur genoux au besoin)","3 × 8"],["Fentes","3 × 10 par jambe"],["Rowing avec haltères","3 × 12"],["Développé épaules avec haltères","3 × 10"],["Planche","3 × 20 à 30 secondes"],["Pont fessier","3 × 12"]
+];
+let data=JSON.parse(localStorage.getItem("monFitness")||'{"sessions":[],"weights":[]}');
+function save(){localStorage.setItem("monFitness",JSON.stringify(data));render()}
+function render(){
+document.getElementById("sessions").textContent=data.sessions.length;
+document.getElementById("km").textContent=(data.sessions.reduce((s,x)=>s+(x.distance||0),0)).toFixed(1)+" km";
+let count=data.sessions.filter(x=>Date.now()-x.date<7*86400000).length;
+document.getElementById("weeklyBar").style.width=Math.min(100,count/3*100)+"%";
+document.getElementById("weeklyText").textContent=count+" sur 3 séances cette semaine";
+document.getElementById("history").innerHTML=data.sessions.length?data.sessions.slice().reverse().map(x=>`<div class="exercise"><b>${new Date(x.date).toLocaleDateString("fr-CA")} · ${x.type}</b><br>${x.distance?x.distance+" km · ":""}${x.duration?x.duration+" min":""}<br>${x.note||""}</div>`).join(""):"Aucune activité enregistrée pour le moment.";
+document.getElementById("weightResult").textContent=data.weights.length?"Dernière mesure : "+data.weights[data.weights.length-1].value+" lb":"";
+}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));document.querySelectorAll("main section").forEach(x=>x.classList.remove("active"));b.classList.add("active");document.getElementById(b.dataset.tab).classList.add("active")});
+document.getElementById("exerciseList").innerHTML=exercises.map((e,i)=>`<div class="exercise row"><div><h3>${e[0]}</h3><span class="muted">${e[1]}</span></div><input class="check" type="checkbox" aria-label="Terminé ${e[0]}"></div>`).join("");
+function finishWorkout(){let checks=[...document.querySelectorAll("#exerciseList input")];if(!checks.some(c=>c.checked)){alert("Coche au moins un exercice avant de terminer.");return}data.sessions.push({date:Date.now(),type:"Musculation",note:document.getElementById("workoutNote").value+" · "+checks.filter(c=>c.checked).length+" exercices faits"});checks.forEach(c=>c.checked=false);document.getElementById("workoutNote").value="";save();alert("Séance enregistrée ! Bravo 💜")}
+function saveCardio(){let d=Number(document.getElementById("distance").value),t=Number(document.getElementById("duration").value);if(!d&&!t){alert("Entre une distance ou une durée.");return}data.sessions.push({date:Date.now(),type:document.getElementById("activity").value,distance:d,duration:t,note:document.getElementById("cardioNote").value});document.getElementById("distance").value="";document.getElementById("duration").value="";document.getElementById("cardioNote").value="";save();alert("Activité enregistrée !")}
+function saveWeight(){let v=Number(document.getElementById("weight").value);if(!v){alert("Entre un poids valide.");return}data.weights.push({date:Date.now(),value:v});document.getElementById("weight").value="";save()}
+function exportData(){let a=document.createElement("a"),blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});a.href=URL.createObjectURL(blob);a.download="mes-donnees-fitness.json";a.click();URL.revokeObjectURL(a.href)}
+function clearData(){if(confirm("Effacer toutes tes activités et mesures ?")){data={sessions:[],weights:[]};save()}}
+render();
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js"));
+</script></body></html>
